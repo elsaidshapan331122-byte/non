@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام استبيان معهد المستقبل - النسخة المعتمدة</title>
+    <style>
+        :root { --blue: #007bff; --navy: #003366; --green: #28a745; --red: #dc3545; }
+        body { font-family: 'Times New Roman', serif; background: #f0f2f5; margin: 0; padding: 10px; direction: rtl; }
+        .paper { background: white; width: 100%; max-width: 850px; margin: auto; padding: 25px; border: 2px solid #000; box-shadow: 0 0 20px rgba(0,0,0,0.2); }
+        
+        .header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px; }
+        .logo-img { width: 75px; }
+        .header-text { font-size: 13px; font-weight: bold; }
+
+        .main-title { text-align: center; text-decoration: underline; font-size: 22px; font-weight: bold; margin: 15px 0; }
+        .section-header { border: 2px solid #000; padding: 6px; background: #f2f2f2; font-weight: bold; text-align: center; margin: 15px 0; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: #fff; }
+        th, td { border: 1px solid #000; padding: 8px; text-align: center; font-size: 14px; }
+        .t-right { text-align: right; padding-right: 15px; }
+
+        input[type="text"], input[type="date"] { border: none; border-bottom: 1px dashed #000; outline: none; padding: 4px; font-size: 15px; background: transparent; }
+        .btn-save { background: var(--navy); color: white; border: 2px solid #000; padding: 15px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 25px; font-size: 18px; transition: 0.3s; }
+
+        #admin-panel, #stats-panel { position: fixed; top: 0; left: -100%; width: 100%; height: 100%; background: #fff; z-index: 9999; transition: 0.5s; overflow-y: auto; padding: 20px; box-sizing: border-box; }
+        .show { left: 0 !important; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .stat-card { border-radius: 12px; padding: 20px; color: white; text-align: center; font-weight: bold; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        .high { background: #27ae60; } .med { background: #f1c40f; color: #000; } .low { background: #e74c3c; }
+
+        .limit-btn { background: var(--blue); color: white; border: 1px solid #000; padding: 10px 20px; cursor: pointer; border-radius: 5px; font-weight: bold; margin-top: 20px; }
+        .action-btns { display: flex; gap: 10px; margin-top: 10px; }
+        .btn-edit { background: var(--blue); color: white; border: none; padding: 5px 15px; border-radius: 4px; cursor: pointer; }
+        .btn-del { background: var(--red); color: white; border: none; padding: 5px 15px; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="paper">
+    <div class="header">
+        <div class="header-text">وزارة التعليم العالي<br>معهد المستقبل العالي للهندسة<br>والتكنولوجيا بالمنصورة</div>
+        <img src="https://future-mansoura.com/images/logo.png" class="logo-img">
+        <div class="header-text" style="text-align:left;">Ministry of Higher Education<br>Higher Future Institute of<br>Engineering and Tech</div>
+    </div>
+
+    <div class="main-title">استبيان تحديد احتياجات المجتمع من المعهد</div>
+
+    <div class="section-header">القسم الأول: البيانات الشخصية</div>
+    <div style="border:1px solid #000; padding:15px; line-height: 2.2;">
+        <input type="hidden" id="edit-id" value="">
+        <b>الفئة:</b> 
+        <label><input type="checkbox" name="u-cat" value="عضو هيئة تدريس"> عضو هيئة تدريس</label>
+        <label><input type="checkbox" name="u-cat" value="طالب"> طالب</label>
+        <label><input type="checkbox" name="u-cat" value="خريج"> خريج</label>
+        <b>تاريخ التعبئة:</b> <input type="date" id="date-fill">
+        <br>
+        <b>الاسم:</b> <input type="text" id="u-name" style="width: 40%;">
+        <b>التخصص:</b> <input type="text" id="u-spec" style="width: 30%;">
+    </div>
+
+    <div class="section-header">القسم الثاني: تحديد الاحتياجات</div>
+    <table>
+        <thead>
+            <tr><th rowspan="2">م</th><th rowspan="2">البند</th><th colspan="3">درجة الاحتياج</th></tr>
+            <tr><th>منخفضة(1)</th><th>متوسطة(2)</th><th>مرتفعة(3)</th></tr>
+        </thead>
+        <tbody id="rows-body"></tbody>
+    </table>
+
+    <footer style="margin-top:20px; text-align:center; font-weight:bold;">
+        تاريخ إنشاء الاستبيان: <input type="date" id="date-create"> 📅
+    </footer>
+
+    <button class="btn-save" id="main-btn" onclick="saveData()">حفظ وإرسال الاستبيان للسحابة 💾</button>
+
+    <div style="text-align: center;">
+        <button class="limit-btn" onclick="handleSecurity()">العدد المرجعي: <b id="ui-fake">...</b></button>
+        <span onclick="openAdmin()" style="cursor:pointer; color:#eee; font-size:10px; display:block;">🔐</span>
+    </div>
+</div>
+
+<div id="admin-panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid var(--navy); padding:10px;">
+        <button onclick="document.getElementById('admin-panel').classList.remove('show')">⬅️ إغلاق</button>
+        <h2 style="margin:0">الأرشيف السحابي</h2>
+        <button onclick="showStats()" style="background:var(--green); color:white; border:none; padding:10px; border-radius:5px;">📊 التقييم النهائي</button>
+    </div>
+    <div id="archive-content" style="padding:20px;"></div>
+</div>
+
+<div id="stats-panel">
+    <button onclick="document.getElementById('stats-panel').classList.remove('show')" style="margin:10px;">رجوع</button>
+    <h2 style="text-align:center;">تحليل النسب (العدد الحقيقي: <span id="ui-real">...</span>)</h2>
+    <div id="stats-render" class="stats-grid" style="padding:20px;"></div>
+</div>
+
+<script>
+    const DB_URL = "https://futuresurvey-6a2e6-default-rtdb.firebaseio.com/";
+    const items = [
+        "دورات تدريبية ينميها المعهد بصفة دورية لزيادة الكفاءة والفاعلية لخريجي المعهد",
+        "لقاءات دورية يعقدها المعهد مع ممثلي القطاعات الحكومية والخاصة لمتابعة مستجدات سوق العمل",
+        "رفع الوعي بأهمية المشاركة المجتمعية (زيارة المستشفيات ودور الأيتام)",
+        "تنفيذ أنشطة لرفع الوعي البيئي بين قطاعات المجتمع المختلفة",
+        "المشاركة في القوافل الطبية والخيرية لقرى محافظة الدقهلية",
+        "تنفيذ أنشطة للتوعية بمخاطر التدخين والإدمان",
+        "رفع الوعي بأهمية حملات التبرع بالدم",
+        "ندوات تثقيفية عن مجال السلامة والصحة المهنية وكيفية إدارة الأزمات"
+    ];
+
+    let cloudDB = {};
+    let config = { fake: 100, real: 500 };
+
+    async function sync() {
+        const r = await fetch(`${DB_URL}/.json`);
+        const d = await r.json();
+        if(d) { cloudDB = d.surveys || {}; config = d.config || config; }
+        document.getElementById('ui-fake').innerText = config.fake;
+        document.getElementById('ui-real').innerText = config.real;
+    }
+    sync();
+
+    const tbody = document.getElementById('rows-body');
+    items.forEach((txt, i) => {
+        tbody.innerHTML += `<tr><td>${i+1}</td><td class="t-right">${txt}</td>
+        <td><input type="radio" name="q${i}" value="1"></td>
+        <td><input type="radio" name="q${i}" value="2"></td>
+        <td><input type="radio" name="q${i}" value="3"></td></tr>`;
+    });
+    document.getElementById('date-fill').value = document.getElementById('date-create').value = new Date().toISOString().split('T')[0];
+
+    async function saveData() {
+        const id = document.getElementById('edit-id').value;
+        const name = document.getElementById('u-name').value;
+        const dFill = document.getElementById('date-fill').value;
+        const dCreate = document.getElementById('date-create').value;
+        const spec = document.getElementById('u-spec').value;
+        const cat = Array.from(document.querySelectorAll('input[name="u-cat"]:checked')).map(e => e.value).join(' - ');
+
+        if(!name) return alert("الاسم مطلوب");
+        let resps = [];
+        for(let i=0; i<8; i++) {
+            let v = document.querySelector(`input[name="q${i}"]:checked`)?.value;
+            if(!v) return alert("أكمل الجدول");
+            resps.push(v);
+        }
+
+        const method = id ? 'PUT' : 'POST';
+        const url = id ? `${DB_URL}/surveys/${id}.json` : `${DB_URL}/surveys.json`;
+        
+        await fetch(url, { method, body: JSON.stringify({ name, dFill, dCreate, cat, spec, resps, ts: Date.now() }) });
+        alert("تم الحفظ في السحابة ✅");
+        location.reload();
+    }
+
+    function openAdmin() { if(prompt("الباسورد:") === "1462005") { document.getElementById('admin-panel').classList.add('show'); renderArchive(); } }
+
+    function renderArchive() {
+        const cont = document.getElementById('archive-content'); cont.innerHTML = '';
+        Object.keys(cloudDB).forEach(id => {
+            const r = cloudDB[id];
+            let rows = r.resps.map((v, i) => `<tr><td>${i+1}</td><td class="t-right" style="font-size:11px;">${items[i]}</td><td>${v=='1'?'✔':''}</td><td>${v=='2'?'✔':''}</td><td>${v=='3'?'✔':''}</td></tr>`).join('');
+            cont.innerHTML += `<div style="border:2px solid #000; padding:15px; margin-bottom:30px; background:#fff;">
+                <p>👤 <b>الاسم:</b> ${r.name} | 🏷️ <b>الفئة:</b> ${r.cat}</p>
+                <p>📅 <b>التعبئة:</b> ${r.dFill} | 📅 <b>الإنشاء:</b> ${r.dCreate}</p>
+                <table><thead><tr><th>م</th><th>البند</th><th>(1)</th><th>(2)</th><th>(3)</th></tr></thead><tbody>${rows}</tbody></table>
+                <div class="action-btns">
+                    <button class="btn-edit" onclick="editSurvey('${id}')">تعديل ✏️</button>
+                    <button class="btn-del" onclick="deleteSurvey('${id}')">حذف 🗑️</button>
+                </div>
+            </div>`;
+        });
+    }
+
+    function showStats() {
+        document.getElementById('stats-panel').classList.add('show');
+        const area = document.getElementById('stats-render'); area.innerHTML = '';
+        const entries = Object.values(cloudDB);
+        const limit = parseInt(config.real) || 1;
+        items.forEach((t, i) => {
+            let c3 = entries.filter(e => e.resps[i] == '3').length;
+            let p = ((c3/limit)*100).toFixed(1);
+            let color = p > 50 ? 'high' : (p > 20 ? 'med' : 'low');
+            area.innerHTML += `<div class="stat-card ${color}"><div>${t}</div><div style="font-size:35px; margin:10px 0;">${p}%</div><div>احتياج مرتفع</div></div>`;
+        });
+    }
+
+    function editSurvey(id) {
+        const r = cloudDB[id];
+        document.getElementById('edit-id').value = id;
+        document.getElementById('u-name').value = r.name;
+        document.getElementById('u-spec').value = r.spec;
+        document.getElementById('date-fill').value = r.dFill;
+        document.getElementById('date-create').value = r.dCreate;
+        r.resps.forEach((v, i) => document.querySelector(`input[name="q${i}"][value="${v}"]`).checked = true);
+        document.getElementById('admin-panel').classList.remove('show');
+        document.getElementById('main-btn').innerText = "تحديث في السحابة 🛠️";
+        window.scrollTo(0,0);
+    }
+
+    async function deleteSurvey(id) { if(confirm("حذف نهائي؟")) { await fetch(`${DB_URL}/surveys/${id}.json`, {method:'DELETE'}); location.reload(); } }
+
+    let clks = 0;
+    function handleSecurity() {
+        clks++;
+        if(clks === 1) { setTimeout(() => { if(clks === 1) { 
+            let f = prompt("تعديل العدد الوهمي:", config.fake);
+            if(f) updateConf(config.real, f);
+        } clks = 0; }, 400); }
+        else if(clks === 3) { 
+            let r = prompt("تعديل العدد الحقيقي:", config.real);
+            if(r) updateConf(r, config.fake);
+            clks = 0;
+        }
+    }
+
+    async function updateConf(real, fake) {
+        await fetch(`${DB_URL}/config.json`, { method:'PUT', body: JSON.stringify({ real, fake }) });
+        location.reload();
+    }
+</script>
+</body>
+</html>
